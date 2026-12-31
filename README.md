@@ -63,7 +63,7 @@ The shop uses synthetic orders, real PostgreSQL constraints and a scheduled sequ
 <details>
 <summary>Compare the outage and the recovered pipeline</summary>
 
-![During the outage, three jobs are blocked and the published report still shows ₹2,050](docs/media/incident.png)
+![During the outage, two jobs are blocked and the published report still shows ₹2,050](docs/media/incident.png)
 
 ![Five healthy jobs and the corrected sales report after the scheduled recovery](docs/media/recovery.png)
 

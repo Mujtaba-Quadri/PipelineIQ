@@ -1,3 +1,5 @@
+import '@fontsource-variable/inter'
+import {Workflow,Activity,ChartNoAxesCombined,ShoppingBag,LogOut,Download,Play,Database,Route,Layers,Timer,TriangleAlert,FileStack,RefreshCw,History,Radio} from 'lucide-react'
 import {useEffect,useState,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
 import {ReactFlow,Background,Controls,MarkerType,Position} from '@xyflow/react'
@@ -29,7 +31,7 @@ function download(data:unknown){
  a.download='pipeline-investigation.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
 }
 function Metrics({items}:{items:[string,number][]}){
- return <div className="metrics">{items.map(([label,n])=><section key={label}><small>{label}</small><b>{number(n)}</b></section>)}</div>
+ return <div className="metrics">{items.map(([label,n],i)=><section key={label}><aside>{[label==='At risk'?<TriangleAlert/>:<FileStack/>,label==='Failed or overdue'?<TriangleAlert/>:<Layers/>,label==='Indirect'?<Route/>:<Timer/>][i]}</aside><small>{label}</small><b>{number(n)}</b></section>)}</div>
 }
 function Diagram({graph,select}:{graph:Impact;select:(s:string)=>void}){
  const depths=new Map([[graph.root,0]])
@@ -93,8 +95,8 @@ function Trace({ws,start,refresh}:{ws:Workspace;start:string;refresh:()=>Promise
  }
  useEffect(()=>{void trace()},[])
  function clear(){seq.current++;setGraph(null);setNote('')}
- return <><div className="title"><div><h1>Trace an incident</h1><p>Select a node to follow its downstream dependencies.</p></div>{graph&&<button onClick={()=>download({time:new Date(),graph,signals:ws.jobs.filter(j=>graph.nodes.includes(j.name))})}>Export report</button>}</div>
- <div className="split"><section><h2>Pipeline SQL</h2>
+ return <><div className="title"><div><small>PIPELINE OPERATIONS</small><h1>Trace an incident</h1><p>Select a node to follow its downstream dependencies.</p></div>{graph&&<button onClick={()=>download({time:new Date(),graph,signals:ws.jobs.filter(j=>graph.nodes.includes(j.name))})}><Download/>Export report</button>}</div>
+ <div className="split"><section><h2><Database/>Pipeline SQL</h2>
  <label>Failed table or view<input value={root} onChange={e=>{clear();setRoot(e.target.value)}}/></label>
  <label>PostgreSQL definitions<textarea spellCheck={false} value={sql} onChange={e=>{clear();setSql(e.target.value)}}/></label>
  <label>Import SQL file<input type="file" accept=".sql,.txt" onChange={async e=>{const f=e.target.files?.[0];if(f){clear();setSql(await f.text())}}}/></label>
@@ -102,7 +104,7 @@ function Trace({ws,start,refresh}:{ws:Workspace;start:string;refresh:()=>Promise
  <p role="status">{note}</p><p>Use CREATE VIEW or CREATE TABLE AS SELECT. SQL is parsed locally and never executed.</p></section>
  <div>{graph&&<>
  <Metrics items={[[ 'At risk',graph.affected.length],['Direct',graph.direct.length],['Indirect',graph.affected.length-graph.direct.length]]}/>
- <section><h2>Impact map</h2><p>Red is the selected source. Amber means potentially affected. Grey is outside this path.</p><Diagram graph={graph} select={n=>trace(n)}/></section>
+ <section><h2><Workflow/>Impact map</h2><div className="legend"><span>Selected source</span><span>Potentially affected</span><span>Outside path</span></div><Diagram graph={graph} select={n=>trace(n)}/></section>
  <Evidence graph={graph} jobs={ws.jobs}/><section><h2>Investigation paths</h2>
  {!graph.affected.length&&<p>No downstream objects found.</p>}
  {graph.affected.map(path=><div className="entry" key={path.at(-1)}>{path.join(' \u2192 ')}</div>)}
@@ -125,7 +127,7 @@ function Monitor({ws,select,refresh}:{ws:Workspace;select:(n:string)=>void;refre
   if(active)request('history?job='+encodeURIComponent(active)).then(r=>{if(ok)setRuns(r)}).catch(e=>setMsg(String(e)))
   return ()=>{ok=false}
  },[active,ws])
- return <><div className="title"><div><h1>Live monitors</h1><p>Checks refresh every five seconds. Use the exact SQL object name to connect a monitor to the graph.</p></div></div>
+ return <><div className="title"><div><small>PIPELINE OPERATIONS</small><h1>Live monitors</h1><p>Checks refresh every five seconds. Use the exact SQL object name to connect a monitor to the graph.</p></div></div>
  <Metrics items={[[ 'Monitors',jobs.length],['Failed or overdue',jobs.filter(j=>j.late||j.status==='failure').length],['Slow runs',jobs.filter(j=>j.flagged).length]]}/>
  <section><h2>Register or edit a monitor</h2>
  <form className="row" onSubmit={e=>{e.preventDefault();void register()}}><label>Source name<input required value={name} onChange={e=>setName(e.target.value)}/></label>
@@ -142,7 +144,7 @@ function Monitor({ws,select,refresh}:{ws:Workspace;select:(n:string)=>void;refre
  {active&&<section><h2>Event history / {active}</h2>
  <div className="row"><label>Manual test<select value={status} onChange={e=>setStatus(e.target.value)}><option>success</option><option>failure</option><option>running</option></select></label>
  <label>Duration (ms)<input type="number" min={0} value={duration} onChange={e=>setDuration(+e.target.value)}/></label><button onClick={send}>Record test event</button>
- <button className="light" onClick={()=>download({job:active,runs})}>Export history</button></div>
+ <button className="light" onClick={()=>download({job:active,runs})}><Download/>Export history</button></div>
  <p>Manual events are stored and count toward the baseline. Scoring starts after ten successful runs.</p>
  <div className="scroll">{runs.map(r=><div className="entry" key={r.id}>{stamp(r.received)}  /  <b>{r.status}</b>  /  {number(r.duration_ms)} ms {r.flagged?' /  Slow':''} {r.score!=null?'  /  score '+r.score.toFixed(3):''}  /  {r.note}</div>)}</div></section>}
  </>
@@ -152,12 +154,12 @@ function Archive(){
  useEffect(()=>{request('traces').then(setStats).catch(e=>setError(String(e)))},[])
  if(!stats)return <p>{error||'Loading archive...'}</p>
  const rows=stats.groups.filter(r=>!group||group===r.group).sort((a,b)=>b.flags-a.flags)
- return <><div className="title"><div><h1>Runtime anomalies</h1><p>WfCommons Pegasus archive  /  independent of your live monitors</p></div><a href="/api/traces?csv=true">Download all scores</a></div>
+ return <><div className="title"><div><small>PIPELINE OPERATIONS</small><h1>Runtime anomalies</h1><p>WfCommons Pegasus archive  /  independent of your live monitors</p></div><a href="/api/traces?csv=true">Download all scores</a></div>
  <Metrics items={[[ 'Workflow files',Object.values(stats.files).reduce((a,b)=>a+b,0)],['Task runs',stats.total],['Slow outliers',stats.flags]]}/>
  <section><h2>Where did tasks slow down?</h2><p>Each group has its own Isolation Forest. A positive anomaly score and a duration above twice the median trigger a review. These are statistical signals, not confirmed failures.</p>
  <label>Workflow<select value={group} onChange={e=>setGroup(e.target.value)}><option value="">All workflows</option>{Object.keys(stats.files).map(k=><option key={k}>{k}</option>)}</select></label>
  <div className="scroll"><table><thead><tr><th>Task group</th><th>Runs</th><th>Median</th><th>Slow</th><th>Longest run</th></tr></thead>
- <tbody>{rows.map(r=><tr key={r.group+r.category}><td><b>{r.category}</b><p>{r.group}</p></td><td>{number(r.count)}</td><td>{r.median.toFixed(3)} s</td><td><b>{number(r.flags)}</b><meter value={r.flags} max={r.count}/></td><td><details><summary>{r.example[2].toFixed(3)} s</summary>{r.example[0]} / {r.example[1]}</details></td></tr>)}</tbody></table></div>
+ <tbody>{rows.map(r=><tr key={r.group+r.category}><td><b>{r.category}</b><p>{r.group}</p></td><td>{number(r.count)}</td><td>{r.median.toFixed(3)} s</td><td><b>{number(r.flags)}</b> <span className="percent">{(100*r.flags/r.count).toFixed(1)}%</span><div className="bar"><div style={{width:100*r.flags/r.count+'%'}}/></div></td><td><details><summary>{r.example[2].toFixed(3)} s</summary>{r.example[0]} / {r.example[1]}</details></td></tr>)}</tbody></table></div>
  <p>Archive totals above cover all workflows. Filter changes the table only.</p></section></>
 }
 type ShopEvent={id:number;job:number;tick:number;at_time:string;ms:number;status:string;detail:string;transition:string}
@@ -202,12 +204,12 @@ function Shop(){
    'Processing the shop feed. The scheduler runs even if you close this tab.'
  return <div className="shop">
  <div className="title"><div><small>OPERATIONS LAB / E-COMMERCE</small><h1>Order pipeline</h1><p>Follow a batch from checkout to the management report.</p></div>
- {run&&<button className="light" onClick={()=>download(data)}>Export run</button>}</div>
+ {run&&<button className="light" onClick={()=>download(data)}><Download/>Export run</button>}</div>
  <section className="console">
  <div className="row">
  {running?<><button disabled={busy} className="stop" onClick={()=>update('stop')}>Stop schedule</button>
  <b>Scheduler active</b></>:<>
- <button disabled={busy||!data} onClick={()=>update('start')}>Start demo</button>
+ <button disabled={busy||!data} onClick={()=>update('start')}><Play/>Start demo</button>
  <select aria-label="Schedule" value={speed} onChange={e=>setSpeed(+e.target.value)}><option value={10}>Interview / 36 seconds</option><option value={1}>Real time / 6 minutes</option></select>
  <label className="loop"><input type="checkbox" checked={repeat} onChange={e=>setRepeat(e.target.checked)}/> Repeat until stopped</label></>}
  {!!data?.runs.length&&<select aria-label="Run history" value={selected} onChange={e=>setSelected(e.target.value)}>
@@ -216,18 +218,19 @@ function Shop(){
  {error&&<p role="alert">{error}</p>}
  {run&&<><div className="progress"><div style={{width:(run.elapsed/3.6)+'%'}}/></div>
  <div className="row"><b>Run #{run.id} / {run.state}</b><span>{Math.floor(run.elapsed/run.speed)} of {360/run.speed}s</span>
- <span>{open} warnings</span><span>{recoveries} recoveries</span></div></>}
+ <span>{open} warnings</span><span><RefreshCw/>{recoveries} recoveries</span></div></>}
  <p className={open?'warning':'hint'} role="status">{description}</p>
  </section>
- {data&&<div className="shopgrid"><section><h2>Live jobs</h2><p>Intervals are in wall-clock seconds. Only successful writes replace saved output.</p>
+ {data&&<div className="shopgrid"><section><h2><Activity/>Live jobs</h2><p>Execution history runs left to right. Only successful writes replace saved output.</p>
  {data.names.map((n,i)=>{
  const e=jobs[i]
- return <div className="job" key={n}><div className="row"><b>{i+1}. {n}</b><span>Every {data.periods[i]/(run?.speed||speed)}s</span><strong className={'chip '+(e?.status||'')}>{e?.status||'Waiting'}</strong></div>
- <p>{e?e.detail:(data.inputs[i].map(p=>data.names[p]).join(' + ')||'Local CSV feed')}</p></div>})}
+ return <div className="job" key={n}><div className="row"><b><em>{String(i+1).padStart(2,'0')}</em>{n}</b><span>Every {data.periods[i]/(run?.speed||speed)}s</span><strong className={'chip '+(e?.status||'')}>{e?.status||'Waiting'}</strong></div>
+ <p>{e?e.detail:(data.inputs[i].map(p=>data.names[p]).join(' + ')||'Local CSV feed')}</p>
+ <div className="ticks" aria-label={n+' execution history'}>{events.filter(x=>x.job===i).reverse().map(x=><div key={x.id} className={x.status} title={stamp(x.at_time)+' · '+x.status+' · '+x.ms+' ms'} />)}</div></div>})}
  </section>
  <div><section className="published"><small>LAST PUBLISHED REPORT</small>
  <h2>{run?.report||'Waiting for first batch'}</h2><p>{run?.imported||0} imported / {run?.cleaned||0} validated</p></section>
- <section><h2>Incident timeline</h2>
+ <section><h2><History/>Incident timeline</h2>
  <label className="loop"><input type="checkbox" checked={!only} onChange={e=>setOnly(!e.target.checked)}/> Show every execution</label>
  <div className="timeline">{events.filter(e=>!only||e.transition||e.status!=='Healthy').map(e=>
  <div className="entry" key={e.id}><small>{new Date(e.at_time).toLocaleTimeString()} / {e.ms} ms</small>
@@ -254,8 +257,8 @@ function App(){
    try{await request('login',{key});setKey('');await refresh()}catch(e){setError(String(e))}
  }
  if(!ready)return <main>Connecting to PipelineIQ...</main>
- return <><header><nav><strong><i>IQ</i>PipelineIQ</strong>
- {ws&&<>{['Impact map','Monitors','Anomalies','Shop demo'].map(n=><button className={tab===n?'selected':''} key={n} onClick={()=>setTab(n)}>{n}</button>)}<button onClick={async()=>{await request('logout',{});clear()}}>Sign out</button></>}</nav></header>
+ return <><header><nav><strong><Workflow size={32}/>PipelineIQ</strong>
+ {ws&&<><small>Workspace</small>{['Impact map','Monitors','Anomalies','Shop demo'].map((n,i)=><button className={tab===n?'selected':''} key={n} onClick={()=>setTab(n)}>{[<Route/>,<Activity/>,<ChartNoAxesCombined/>,<ShoppingBag/>][i]}{n}</button>)}<div className="local"><Radio/> Local workspace</div><button onClick={async()=>{await request('logout',{});clear()}}><LogOut/>Sign out</button></>}</nav></header>
  <main>{error&&<p role="alert">{error}</p>}{!ws?<section className="login"><small>LOCAL WORKSPACE</small><h1>Investigate a pipeline</h1><p>Enter the private owner key shown in the Run.bat terminal.</p><form onSubmit={e=>{e.preventDefault();void login()}}><label>Owner key<input type="password" required autoComplete="current-password" value={key} onChange={e=>setKey(e.target.value)}/></label><button>Sign in</button></form></section>:
  tab==='Shop demo'?<Shop/>:tab==='Impact map'?<Trace ws={ws} start={root} refresh={refresh}/>:tab==='Monitors'?<Monitor ws={ws} refresh={refresh} select={n=>{setRoot(n);setTab('Impact map')}}/>:<Archive/>}</main></>
 }
